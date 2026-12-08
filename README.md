@@ -4,6 +4,10 @@ App para estimar el **peso** y el **valor** de un vacuno, pensada para pequeños
 
 Nació en un campo cerca de Curicó (Maule), para saber cuánto pesa un animal y cuánto debería pagar un comprador antes de venderlo en feria o en el campo.
 
+## Descargar la app
+
+**Android:** descarga [PesoYPrecio-Vacunos-Maule.apk](https://github.com/MarceloDtSc/peso-y-precio-vacunos-maule/releases/latest/download/PesoYPrecio-Vacunos-Maule.apk) desde la sección [Releases](https://github.com/MarceloDtSc/peso-y-precio-vacunos-maule/releases), ábrela en el celular y permite instalar apps de esa fuente. Android 7 o más nuevo.
+
 ## Qué hace
 
 - **Peso por foto**: se saca una foto de costado al animal, con un poste al lado marcado a 1 metro. Se arrastran los puntos (poste, largo paleta–anca, profundidad del pecho) y la app estima el contorno y el peso.
@@ -40,7 +44,7 @@ datos/odepa-2026/     Precios y cabezas transadas por feria, 8 semanas (oct–di
 ## Usarla
 
 - **En el navegador**: abre `web/index.html`. Todo funciona menos el GPS, que los navegadores bloquean en archivos locales (se elige la comuna).
-- **En Android**: arma la APK con `cd android && ./build.sh` (necesita Java, Node.js, curl, unzip y zip). Android 7 o más nuevo.
+- **En Android**: arma la APK con `cd android && bash build.sh` (necesita Java, Node.js, curl, unzip y zip). Android 7 o más nuevo.
 
 ## Datos de precios
 
