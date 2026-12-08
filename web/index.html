@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Peso y Precio Bovino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool for the field, used on a phone next to the corral
+   IDEA a feria weighing ticket and the lot sheet the seller carries: romana number, price per kilo, total
+   PICTURE the animal's photo with the 1 m post in a Maule paddock, measuring points dragged on it, live
+   COLOUR pasture green #1f5f3a app bar reaching the edges, white ground, ochre money accent
+   TYPE Archivo 800 display + Archivo
+   LAYOUT laptop: measure left, ticket + lot right; phone: bar, measure, ticket, lot. Details in a full-screen menu with sub-screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1410);--ink:light-dark(#17201a,#e9efe8);--mut:light-dark(#5a665c,#a3b0a5);--line:light-dark(#dde4de,#2c362e);--g:light-dark(#1f5f3a,#7fcf98);--gd:light-dark(#174a2d,#16301f);--gs:light-dark(#eaf2ec,#17231a);--o:light-dark(#a86f06,#f0b84a);--os:light-dark(#fbf1dc,#2a2213);--bad:light-dark(#b3361f,#f08a72);--on:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.hidden,[hidden]{display:none!important}
+html{scroll-padding-top:84px}
+</style></head><body>
+
+<style>
+.bar{position:sticky;top:0;z-index:10;background:var(--gd);color:var(--on);padding-top:env(safe-area-inset-top,0px)}
+.bar .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+.ibtn{width:48px;height:48px;flex:none;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:var(--on);display:grid;place-content:center;gap:5px;cursor:pointer;padding:0}
+.ibtn i{display:block;width:22px;height:3px;border-radius:2px;background:currentColor}
+.brand{font-weight:800;font-size:22px;letter-spacing:-.01em;line-height:1.1;flex:1}
+.brand small{display:block;font-weight:400;font-size:13px;opacity:.8;letter-spacing:0}
+.lchip{font-weight:600;font-size:15px;min-height:44px;padding:8px 14px;border-radius:999px;border:0;background:#f0b84a;color:#2a1d02;cursor:pointer;white-space:nowrap}
+</style>
+<header class="bar"><div class="wrap">
+  <button class="ibtn" id="menuBtn" aria-label="Abrir menú de detalles" aria-expanded="false" aria-controls="drawer"><i></i><i></i><i></i></button>
+  <div class="brand">Peso y Precio<small>Vacunos · ferias del Maule</small></div>
+  <button class="lchip" id="lchip">Lote · 0</button>
+</div></header>
+
+<style>
+main{padding-block:20px calc(env(safe-area-inset-bottom,0px) + 48px)}
+.grid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}.grid>section{position:sticky;top:84px}}
+h2.sh{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0 0 10px;line-height:1.15}
+h2.sh span{display:block;font-size:14px;font-weight:400;color:var(--mut);letter-spacing:0;margin-top:2px}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--gs);margin-bottom:12px}
+.seg button{font-weight:600;font-size:15px;min-height:40px;padding:8px 20px;border-radius:999px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-selected=true]{background:var(--g);color:var(--bg)}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--bg)}
+.cv{position:relative;border-radius:12px;overflow:hidden;background:var(--gs);touch-action:none}
+.cv canvas{display:block;width:100%;height:auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font-weight:600;font-size:15px;padding:10px 16px;border-radius:12px;border:1px solid var(--g);background:var(--g);color:var(--bg);cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.sec{background:transparent;color:var(--g)}
+.btn.o{background:var(--o);border-color:var(--o);color:light-dark(#fff,#1a1407)}
+.btn input{display:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mut)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.meas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.meas div{background:var(--gs);border-radius:12px;padding:8px 12px}
+.meas small{display:block;color:var(--mut);font-size:13px}
+.meas strong{font-size:18px;white-space:nowrap}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.warn{color:var(--bad);font-size:14px;margin:8px 0 0}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+input[type=number],input[type=text],select{font-size:16px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:12px}
+.linkbtn{font-weight:600;font-size:15px;background:none;border:0;padding:6px 0;color:var(--g);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:40px;text-align:left}
+@media(max-width:600px){.meas strong{font-size:16px}h2.sh{font-size:20px}}
+</style>
+<main class="wrap"><div class="grid">
+  <section aria-labelledby="h-mide">
+    <h2 class="sh" id="h-mide">Mide el animal<span>Foto de costado con un poste marcado a 1 m, o con huincha.</span></h2>
+    <div class="seg" role="tablist">
+      <button role="tab" aria-selected="true" data-t="foto">Foto</button>
+      <button role="tab" aria-selected="false" data-t="huincha">Huincha</button>
+    </div>
+    <div class="card" id="p-foto">
+      <div class="row" style="margin-bottom:12px">
+        <label class="btn" style="margin:0">Tomar o elegir foto<input type="file" accept="image/*" capture="environment" id="file"></label>
+        <button class="btn sec" id="reset">Volver al ejemplo</button>
+      </div>
+      <div class="cv" id="cvw"><canvas id="cv" aria-label="Foto del animal con los puntos de medida"></canvas></div>
+      <p class="note" id="srcnote">Ilustración de ejemplo. Saca tu foto y arrastra cada punto a su lugar.</p>
+      <ul class="legend">
+        <li><b style="background:#e0442b"></b>Poste: marca de 1 m y pie</li>
+        <li><b style="background:#2b8fe0"></b>Largo: paleta y anca</li>
+        <li><b style="background:#2fa84f"></b>Pecho: cruz y bajo el pecho</li>
+      </ul>
+      <div class="meas">
+        <div><small>Largo</small><strong id="mL">–</strong></div>
+        <div><small>Pecho</small><strong id="mD">–</strong></div>
+        <div><small>Contorno</small><strong id="mG">–</strong></div>
+      </div>
+      <p class="warn" id="warn" hidden></p>
+    </div>
+    <div class="card hidden" id="p-huincha">
+      <div class="f2">
+        <div><label for="hG">Contorno del pecho (cm)</label><input type="number" id="hG" inputmode="decimal" placeholder="ej. 190"></div>
+        <div><label for="hL">Largo paleta–anca (cm)</label><input type="number" id="hL" inputmode="decimal" placeholder="ej. 160"></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="useH">Usar huincha para el peso</button>
+        <button class="btn sec" id="calib">Calibrar la foto</button>
+      </div>
+      <p class="note" id="calnote">Con huincha el margen es ±5%. Para calibrar la foto, mide primero el animal en Foto y anota aquí su contorno real.</p>
+    </div>
+  </section>
+
+  <aside>
+    <style>
+    .ticket{position:relative;background:var(--gs);border-radius:16px;padding:20px 18px 18px;margin-top:6px}
+    .ticket::before{content:"";position:absolute;left:14px;right:14px;top:-7px;height:14px;background:radial-gradient(circle at 7px 7px,var(--bg) 6px,transparent 6.5px) 0 0/18px 14px repeat-x}
+    .ticket h3{font-size:14px;font-weight:600;color:var(--mut);margin:0 0 2px}
+    .big{font-weight:800;font-size:clamp(38px,6vw,54px);line-height:1.05;letter-spacing:-.02em;white-space:nowrap}
+    .rng{font-size:17px;font-weight:600;margin:2px 0 0}
+    .rng span{white-space:nowrap}
+    .cut{margin-top:16px;padding-top:14px;border-top:2px dashed var(--line)}
+    .money .big{color:var(--o)}
+    .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+    .chip{font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:40px}
+    .chip[aria-pressed=true]{border-color:var(--o);background:var(--os)}
+    .verdict{margin-top:10px;padding:10px 12px;border-radius:12px;font-weight:600;background:var(--bg);border:1px solid var(--line)}
+    .verdict.low{border-color:var(--bad);color:var(--bad)}
+    .verdict.ok{border-color:var(--g);color:var(--g)}
+    .trans{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+    .trans h3{margin-bottom:8px}
+    .chk{display:inline-flex;align-items:center;gap:8px;margin:0;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
+    .chk input{width:20px;height:20px;accent-color:var(--g)}
+    .addbox{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:end}
+    .addbox canvas{width:64px;height:48px;border-radius:8px;background:var(--bg);display:block}
+    </style>
+    <h2 class="sh">Cuánto vale<span>Precio por kilo vivo del boletín de Odepa.</span></h2>
+    <div class="ticket">
+      <h3 id="wsrc">Peso estimado por foto</h3>
+      <div class="big" id="wBig">– kg</div>
+      <p class="rng" id="wRng"></p>
+      <label style="margin-top:12px">Margen de error</label>
+      <div class="chips" id="mchips">
+        <button class="chip" aria-pressed="false" data-m="5">±5% huincha</button>
+        <button class="chip" aria-pressed="false" data-m="6">±6% calibrada</button>
+        <button class="chip" aria-pressed="true" data-m="10">±10%</button>
+        <button class="chip" aria-pressed="false" data-m="12">±12% sin calibrar</button>
+      </div>
+      <div class="f2" style="margin-bottom:0">
+        <div><label for="cat">Categoría</label><select id="cat"></select></div>
+        <div><label for="feria">Feria</label><select id="feria"></select></div>
+      </div>
+      <button class="linkbtn" id="seeCat">¿Es de esta categoría? Ver detalles</button>
+      <div class="cut money">
+        <h3>Valor en feria</h3>
+        <div class="big" id="pBig">–</div>
+        <p class="rng" id="pRng"></p>
+        <p class="note" id="pkg"></p>
+      </div>
+      <div class="f2" style="margin-top:14px">
+        <div><label for="disc">Comisión con IVA (%)</label><input type="number" id="disc" value="3.6" step="0.1" inputmode="decimal"></div>
+        <div><label for="flete">Flete del camión ($)</label><input type="text" id="flete" value="0" inputmode="numeric" autocomplete="off"></div>
+      </div>
+      <div class="trans">
+        <h3>Transporte a la feria</h3>
+        <div class="f2" style="margin-bottom:8px">
+          <div><label for="orig">Sale desde</label><select id="orig"></select></div>
+          <div><label for="rate">Costo por km ($)</label><input type="text" id="rate" inputmode="numeric" autocomplete="off" value="1.000"></div>
+        </div>
+        <div class="row"><button class="btn sec" id="gps">Usar mi ubicación</button><label class="chk"><input type="checkbox" id="ida"> Cobrar ida y vuelta</label></div>
+        <p class="note" id="tnote" aria-live="polite"></p>
+      </div>
+      <p class="rng" id="campo"></p>
+      <p class="note" id="campo2"></p>
+      <div class="f2" style="margin-top:12px;margin-bottom:0"><div><label for="offer">Te ofrecen por este animal ($)</label><input type="text" id="offer" inputmode="numeric" autocomplete="off" placeholder="ej. 500.000"></div></div>
+      <div class="verdict" id="verdict" hidden></div>
+      <div class="cut">
+        <div class="addbox">
+          <canvas id="prev" width="128" height="96" aria-hidden="true"></canvas>
+          <div><label for="aname">Nombre o crotal (opcional)</label><input type="text" id="aname" maxlength="40" placeholder="ej. Overa, 1234"></div>
+        </div>
+        <button class="btn o" id="add" style="width:100%;margin-top:12px">Agregar al lote con su foto</button>
+        <p class="note" id="addmsg" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <style>
+    .lote{margin-top:26px}
+    .lhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+    .lsum{border-radius:16px;background:var(--os);padding:16px 18px;margin-bottom:6px}
+    .lsum .big{color:var(--o)}
+    .li{display:grid;grid-template-columns:72px minmax(0,1fr) auto 40px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+    .th{width:72px;height:54px;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--gs);cursor:pointer;display:grid;place-items:center;color:var(--g);font-weight:800;font-size:18px}
+    .th img{width:100%;height:100%;object-fit:cover;display:block}
+    .li strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .li small{display:block;color:var(--mut);font-size:13px}
+    .li .v{text-align:right;font-weight:600;white-space:nowrap}
+    .del{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--bad);font:600 22px/1 Archivo,sans-serif;cursor:pointer}
+    .tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+    .tot div{background:var(--gs);border-radius:12px;padding:8px 12px}
+    .tot small{display:block;color:var(--mut);font-size:13px}
+    .tot strong{font-size:16px}
+    .tot .w{grid-column:1/-1}
+    .empty{color:var(--mut);margin:8px 0 0;padding:16px;border:1px dashed var(--line);border-radius:12px}
+    @media(max-width:420px){.li{grid-template-columns:60px minmax(0,1fr) auto 40px;gap:8px}.th{width:60px;height:46px}}
+    </style>
+    <section class="lote" id="lote" aria-labelledby="h-lote">
+      <div class="lhead"><h2 class="sh" id="h-lote">Mi lote<span id="lcount">Suma varios animales para vender juntos.</span></h2></div>
+      <div class="lsum" id="lsum" hidden>
+        <h3 style="font-size:14px;font-weight:600;color:var(--mut);margin:0">Valor del lote en feria</h3>
+        <div class="big" id="lBig">$0</div>
+        <p class="rng" id="lRng"></p>
+      </div>
+      <div id="llist"></div>
+      <div id="ltot"></div>
+      <div id="loff" hidden>
+        <div class="f2" style="margin-top:14px;margin-bottom:0"><div><label for="loffer">Te ofrecen por todo el lote ($)</label><input type="text" id="loffer" inputmode="numeric" autocomplete="off" placeholder="ej. 4.500.000"></div></div>
+        <div class="verdict" id="lverdict" hidden></div>
+        <div class="row" style="margin-top:14px"><button class="btn sec" id="clear">Vaciar lote</button></div>
+      </div>
+    </section>
+  </aside>
+</div></main>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(460px,100vw);background:var(--bg);z-index:21;transform:translateX(-104%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:4px 0 28px rgba(0,0,0,.25);visibility:hidden}
+.drawer.on{transform:none;visibility:visible}
+@media(max-width:700px){.drawer{width:100vw;box-shadow:none}}
+.dbar{background:var(--gd);color:var(--on);padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:8px;min-height:64px;flex:none}
+.dbar .t{flex:1;font-weight:800;font-size:19px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.back,.x{min-width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:var(--on);font:600 15px Archivo,sans-serif;cursor:pointer;padding:0 12px;white-space:nowrap}
+.x{font-size:24px;line-height:1;padding:0}
+.dbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(16px,env(safe-area-inset-left,0px))}
+.dbody.anim{animation:slin .22s ease}
+@keyframes slin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.dbody h3{font-size:24px;font-weight:800;margin:0 0 6px;letter-spacing:-.01em;line-height:1.15}
+.dbody p,.dbody ul{margin:0 0 12px}
+.dbody li{margin-bottom:8px}
+.lead{color:var(--mut);margin-bottom:16px!important}
+.mcard{display:grid;grid-template-columns:52px minmax(0,1fr) 20px;gap:14px;align-items:center;width:100%;text-align:left;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;margin-bottom:10px;min-height:84px}
+.mcard:hover{border-color:var(--g)}
+.mcard .ic{width:52px;height:52px;border-radius:14px;background:var(--gs);color:var(--g);display:grid;place-items:center}
+.mcard strong{display:block;font-size:18px}
+.mcard small{display:block;color:var(--mut);font-size:14px;line-height:1.35}
+.mcard .ch,.mrow .ch{color:var(--mut);font-size:22px;line-height:1}
+.mcard.min{min-height:60px;padding:12px 16px;grid-template-columns:minmax(0,1fr) 20px}
+.grp{font-size:14px;font-weight:600;color:var(--mut);margin:18px 0 6px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:12px;align-items:center;width:100%;text-align:left;padding:14px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:56px;font-size:17px;font-weight:600}
+.mrow small{font-weight:400;color:var(--mut);font-size:14px;white-space:nowrap}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;margin:14px 0;font-size:16px}
+.kv dt{color:var(--mut)}
+.kv dd{margin:0}
+.hl{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
+.hl div{background:var(--gs);border-radius:12px;padding:8px 12px}
+.hl small{display:block;color:var(--mut);font-size:13px}
+.hl strong{font-size:20px;white-space:nowrap}
+.tip{background:var(--os);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td input{width:5.2em;padding:6px;min-height:38px;font:15px Archivo,sans-serif;text-align:right;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.dt td,.dt th{white-space:normal}
+@media(max-width:600px){table{font-size:13px}}
+.trow{grid-template-columns:minmax(0,1fr) auto 20px}
+.tsp{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.tsp small{font-size:13px;font-weight:600}
+.trU{color:var(--g)}.trD{color:var(--bad)}.tr0{color:var(--mut)}
+.dbody .seg{margin-bottom:12px}
+.viewer{position:fixed;inset:0;z-index:30;background:rgba(8,12,9,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));color:#fff}
+.viewer img{max-width:min(100%,720px);max-height:70vh;border-radius:12px;display:block}
+.viewer p{margin:12px 0 0;text-align:center}
+.viewer .x{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:12px}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle" aria-hidden="true">
+  <div class="dbar">
+    <button class="back" id="back" hidden>‹ Volver</button>
+    <div class="t" id="dtitle">Detalles</div>
+    <button class="x" id="closeD" aria-label="Cerrar menú">×</button>
+  </div>
+  <div class="dbody" id="dbody"></div>
+</div>
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Foto del animal">
+  <button class="x" id="vclose" aria-label="Cerrar foto">×</button>
+  <img id="vimg" alt="">
+  <p id="vcap"></p>
+</div>
+
+<script>
+{
+const CATS=[["ng","Novillo gordo"],["ne","Novillo engorda"],["vg","Vaca gorda"],["ve","Vaca engorda"],["qg","Vaquilla gorda"],["qe","Vaquilla engorda"],["to","Toro"],["te","Ternero"],["ta","Ternera"]];
+const BASE={
+ pg:{"Tattersall Curicó":[2720,2462,2018,1436,2666,2132,2593,2726,2530],"Agricultores Linares":[2915,2663,2091,1575,2491,2556,2499,2839,1516],"Agricultores Parral":[2659,2573,1696,1274,2378,2314,1904,2446,2492],"Agricultores San Javier":[2525,2508,1808,1587,2403,2341,2289,2678,2281]},
+ p5:{"Tattersall Curicó":[3011,2844,2469,1575,2930,2622,2964,3315,2530],"Agricultores Linares":[3086,2818,2469,1676,2743,2361,2499,3080,2681],"Agricultores Parral":[2938,2864,2089,1387,2806,2840,1904,3004,2799],"Agricultores San Javier":[2564,2802,2122,1843,2455,2682,2408,3162,2527]}};
+const FERIAS=Object.keys(BASE.pg);
+const GUIA=[
+ ["Macho castrado, terminado para el matadero.","Alrededor de 1 año y medio a 3 años.","Hasta 4 a 6 dientes permanentes.","450 a 550 kg","Lomo lleno y redondo, costillas cubiertas, grasa en la base de la cola.","Es la categoría mejor pagada por kilo. Si aún se ven las costillas, se vende como novillo de engorda."],
+ ["Macho castrado joven al que le falta peso o terminación.","Desde el destete hasta unos 2 años.","Dientes de leche o hasta 2 permanentes.","250 a 420 kg","Sano, con buen esqueleto, pero se le notan las costillas y la cadera.","Lo compra otro productor para engordarlo. Los novillos chicos y parejos se pagan bien por kilo."],
+ ["Hembra que ya tuvo cría, en buen estado para el matadero.","Desde unos 3 años en adelante.","Boca llena (8 dientes) o dientes gastados si es vieja.","450 a 580 kg","Gorda: lomo cubierto, sin puntas de cadera marcadas.","El precio promedio lo bajan las vacas viejas de descarte; una vaca joven y gorda suele venderse sobre el promedio."],
+ ["Hembra que ya tuvo cría, flaca o para seguir produciendo.","Desde unos 3 años en adelante.","Boca llena o dientes gastados.","350 a 480 kg","Se ven costillas, espinazo y puntas de cadera.","Es la categoría más barata por kilo. Si puedes, engórdala antes de vender: pasar a vaca gorda sube mucho el precio."],
+ ["Hembra que nunca ha parido, terminada para el matadero.","Alrededor de 1 año y medio a 2 años y medio.","Hasta 2 dientes permanentes (según el SAG).","380 a 470 kg","Gorda y pareja, sin ubre desarrollada.","Si ya parió, aunque sea joven, se vende como vaca. Vale mucho más por kilo que una vaca gorda."],
+ ["Hembra que nunca ha parido, para engorda o para criar.","Desde el destete hasta unos 2 años.","Dientes de leche o hasta 2 permanentes.","230 a 380 kg","Joven y sana, con costillas visibles.","Las vaquillas buenas también se compran para tener crías, y eso puede subir su precio."],
+ ["Macho entero (no castrado), adulto.","Desde unos 2 años y medio.","Desde 4 dientes permanentes.","550 a 900 kg o más","Cuello grueso, cuerpo musculoso.","Por kilo se paga menos que un novillo, pero como pesa mucho, el total es alto. Los toros reproductores de raza se venden aparte, en remates especiales."],
+ ["Cría macho, desde el destete hasta cerca del año.","De 6 a 12 meses aproximadamente.","Solo dientes de leche.","150 a 280 kg","Animal chico; puede estar castrado o no.","Por kilo es de lo mejor pagado. Un ternero de 200 kg vale cerca de lo mismo que un novillo flaco de más peso."],
+ ["Cría hembra, desde el destete hasta cerca del año.","De 6 a 12 meses aproximadamente.","Solo dientes de leche.","140 a 250 kg","Animal chico, hembra.","Se paga algo menos por kilo que el ternero macho."]];
+/* Odepa, Asoc. Gremial de Ferias Ganaderas: promedio general por kilo ponderado por cabezas transadas (todas las ferias del boletín / ferias del Maule) */
+const TR={w:["7–13 oct","14–20 oct","21–27 oct","28 oct–3 nov","4–10 nov","11–17 nov","18–24 nov","25 nov–1 dic"],
+ n:[[2880,2787,2171,1823,2746,2568,2493,2990,2877],[2821,2762,2181,1786,2707,2618,2554,3098,2960],[2825,2859,2147,1789,2667,2695,2615,3130,2955],[2841,2797,2197,1863,2707,2662,2575,3143,3054],[2840,2698,2172,1846,2681,2660,2524,3053,2962],[2816,2735,2140,1867,2681,2654,2455,3018,2886],[2810,2699,1988,1662,2633,2559,2402,2992,2874],[2761,2679,1956,1617,2641,2522,2354,2938,2835]],
+ m:[[2966,2714,2048,1742,2742,2569,2573,2845,2706],[2900,2739,2035,1681,2495,2553,2436,2910,2713],[2914,2847,1983,1757,2662,2684,2506,3031,2836],[2903,2749,2023,1646,2656,2649,2456,2983,2678],[2913,2682,1962,1758,2706,2652,2589,2844,2660],[2841,2779,1886,1570,2686,2521,2473,2800,2492],[2896,2730,1873,1480,2633,2534,2224,2842,2575],[2778,2550,1911,1474,2543,2281,2533,2630,2352]],
+ h:[11423,13973,15071,14952,13599,14006,16794,16728]};
+let trScope="n";
+const pct=(a,b)=>(a/b-1)*100;
+const pctTxt=v=>(v>0?"+":"")+v.toFixed(1).replace(".",",")+"%";
+const arrow=v=>Math.abs(v)<0.3?`<span class="tr0">= ${pctTxt(v)}</span>`:v>0?`<span class="trU">▲ ${pctTxt(v)}</span>`:`<span class="trD">▼ ${pctTxt(v)}</span>`;
+function spark(vals,W,H,big){const mn=Math.min(...vals),mx=Math.max(...vals),r=(mx-mn)||1,pad=big?28:3,L=big?52:2;
+  const X=i=>L+i*(W-L-pad)/(vals.length-1),Y=v=>pad+(1-(v-mn)/r)*(H-2*pad);
+  const d=vals.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
+  const up=vals[vals.length-1]>=vals[0],col=up?"var(--g)":"var(--bad)";
+  let g="";if(big){g=[mx,(mx+mn)/2,mn].map(v=>`<line x1="${L}" x2="${W-pad}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${Math.round(v).toLocaleString("es-CL")}</text>`).join("")+
+    vals.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="${col}"/>`).join("")+
+    [0,vals.length-1].map(i=>`<text x="${X(i)}" y="${H-6}" text-anchor="${i?"end":"start"}" font-size="12" fill="var(--mut)">${TR.w[i]}</text>`).join("")}
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}<path d="${d}" fill="none" stroke="${col}" stroke-width="${big?3:2}" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
+const series=i=>TR[trScope].map(r=>r[i]).filter(v=>v!=null);
+const GROUPS=[["Machos",[0,1,6]],["Hembras",[2,3,4,5]],["Crías",[7,8]]];
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+let prices=ls.get("pp_prices",null)||JSON.parse(JSON.stringify(BASE));
+let basis="pg",margin=10,factor=ls.get("pp_factor",2.7),mode="foto",lastDepth=null,curW=0;
+let lote=ls.get("pp_lote",[]);if(!Array.isArray(lote))lote=[];
+const $=id=>document.getElementById(id);
+const fmt=n=>"$"+Math.round(n).toLocaleString("es-CL");
+const kg=n=>Math.round(n).toLocaleString("es-CL")+" kg";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+$("cat").innerHTML=CATS.map(([k,n],i)=>`<option value="${i}">${n}</option>`).join("");
+$("feria").innerHTML=`<option value="avg">Promedio Maule (4 ferias)</option>`+FERIAS.map(f=>`<option>${f}</option>`).join("");
+$("feria").value=ls.get("pp_feria","Tattersall Curicó");
+$("cat").value=ls.get("pp_cat","2");
+$("disc").value=ls.get("pp_disc3",3.6);
+const num=el=>+String(el.value).replace(/\D/g,"")||0;
+const dots=n=>n?(+n).toLocaleString("es-CL"):"";
+function money(el){el.addEventListener("input",()=>{const pos=el.selectionStart??el.value.length,before=el.value.slice(0,pos).replace(/\D/g,"").length;const d=el.value.replace(/\D/g,"").replace(/^0+(?=\d)/,"").slice(0,12);el.value=d?dots(d):"";let i=0,c=0;while(i<el.value.length&&c<before){if(/\d/.test(el.value[i]))c++;i++}try{el.setSelectionRange(i,i)}catch(e){}})}
+$("flete").value=dots(+String(ls.get("pp_flete",0)).replace(/\D/g,""))||"0";
+["flete","offer","loffer"].forEach(id=>money($(id)));
+
+function priceFor(i){const f=$("feria").value,P=prices[basis];
+  if(f==="avg"){const v=FERIAS.map(x=>P[x][i]).filter(x=>x>0);return v.reduce((a,b)=>a+b,0)/v.length}
+  return P[f][i]}
+const feriaName=()=>$("feria").value==="avg"?"promedio de 4 ferias del Maule":$("feria").value;
+
+/* ---------- menu with sub-screens ---------- */
+const IC={
+ cow:'<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 7c2 0 3 1 4 2h12c1-1 2-2 4-2-1 3-2 4-4 4v6c0 4-3 7-6 7s-6-3-6-7v-6C6 11 5 10 4 7z"/><circle cx="11" cy="14" r="1" fill="currentColor"/><circle cx="17" cy="14" r="1" fill="currentColor"/><path d="M11 20h6"/></svg>',
+ eye:'<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M17 17l6 6"/><path d="M9 12h6M12 9v6"/></svg>',
+ chart:'<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4v20h20"/><path d="M8 18l5-6 4 3 6-8"/></svg>',
+ tag:'<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h10l10 10-9 9L5 14z"/><circle cx="10" cy="10" r="2"/></svg>'};
+const card=(v,ic,t,s)=>`<button class="mcard" data-go="${v}"><span class="ic">${IC[ic]}</span><span><strong>${t}</strong><small>${s}</small></span><span class="ch">›</span></button>`;
+const mrow=(v,t,s)=>`<button class="mrow" data-go="${v}"><span>${t}</span><small>${s||""}</small><span class="ch">›</span></button>`;
+const VIEWS={
+ home:()=>["Detalles",`<p class="lead">Elige un tema.</p>
+   ${card("tendencia","chart","Tendencia de precios","Reporte semanal: si el precio por kilo sube o baja.")}
+   ${card("tipos","cow","Tipos de animales","Novillo, vaca, vaquilla, toro, ternero: qué es cada uno.")}
+   ${card("reconocer","eye","Cómo reconocerlo","Edad por los dientes y si está gordo o de engorda.")}
+   ${card("vender","tag","Para vender","Precios de feria, comisión, flete, papeles y venta en el campo.")}
+   <button class="mcard min" data-go="calc"><span><strong style="font-size:16px">Cómo calcula la app</strong></span><span class="ch">›</span></button>`],
+ tipos:()=>["Tipos de animales",`<p class="lead">En la feria lo clasifica el martillero al verlo. Toca uno para ver cómo es.</p>`+
+   GROUPS.map(([g,ix])=>`<p class="grp">${g}</p>`+ix.map(i=>mrow("tipo:"+i,CATS[i][1],GUIA[i][3])).join("")).join("")],
+ tipo:i=>{i=+i;const g=GUIA[i],p=priceFor(i);return[CATS[i][1],`<p>${g[0]}</p>
+   <div class="hl"><div><small>Peso típico</small><strong>${g[3]}</strong></div><div><small>Precio por kilo</small><strong>${fmt(p)}</strong></div></div>
+   <p class="note" style="margin-bottom:6px">Precio: ${esc(feriaName())}, ${basis==="pg"?"promedio general":"5 mejores precios"}.</p>
+   <dl class="kv"><dt>Edad</dt><dd>${g[1]}</dd><dt>Dientes</dt><dd>${g[2]}</dd><dt>Cómo se ve</dt><dd>${g[4]}</dd></dl>
+   <div class="tip"><strong>Ojo:</strong> ${g[5]}</div>
+   <button class="btn" data-usecat="${i}" style="width:100%">Usar esta categoría</button>`]},
+ tendencia:()=>{const k=TR.w.length-1,A=TR[trScope][k],B=TR[trScope][k-1],ch=A.map((v,i)=>v&&B[i]?pct(v,B[i]):0);
+   const up=ch.filter(v=>v>=0.3).length,dn=ch.filter(v=>v<=-0.3).length;
+   const big=ch.map((v,i)=>[v,i]).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]))[0];
+   const sc=trScope==="n"?"todo el país":"ferias del Maule";
+   return["Tendencia de precios",`<div class="seg" role="group" aria-label="Zona"><button aria-selected="${trScope==="n"}" data-scope="n">Nacional</button><button aria-selected="${trScope==="m"}" data-scope="m">Maule</button></div>
+   <div class="tip"><strong>Reporte semana ${TR.w[k]}:</strong> ${dn} de 9 categorías ${dn===1?"bajó":"bajaron"} y ${up} ${up===1?"subió":"subieron"} respecto de la semana anterior (${sc}). El mayor cambio fue ${CATS[big[1]][1].toLowerCase()}, ${pctTxt(big[0])}.${trScope==="n"?` Se transaron ${TR.h[k].toLocaleString("es-CL")} vacunos.`:""}</div>
+   <p class="note" style="margin:0 0 4px">Precio promedio por kilo vivo, sin IVA, ponderado por cabezas. Cambio contra la semana anterior; la línea muestra 8 semanas.</p>`+
+   CATS.map(([kk,n],i)=>{const s=series(i);return `<button class="mrow trow" data-go="trend:${i}"><span>${n}<small style="display:block">${fmt(A[i])}/kg</small></span><span class="tsp">${spark(s,84,32,false)}<small>${arrow(ch[i])}</small></span><span class="ch">›</span></button>`}).join("")+
+   `<p class="note">Fuente: Odepa, Boletín semanal de precios de la Asociación Gremial de Ferias Ganaderas, semanas del 7 de octubre al 1 de diciembre de 2026. ${trScope==="n"?"Incluye las 23 ferias del boletín.":"Curicó, Talca, Linares, Parral y San Javier."}</p>`]},
+ trend:i=>{i=+i;const s=series(i),k=s.length-1,W=Math.max(260,Math.min(560,(dbody.clientWidth||360)-34));
+   const w8=pct(s[k],s[0]),w1=pct(s[k],s[k-1]);
+   return[CATS[i][1],`<div class="hl"><div><small>Esta semana</small><strong>${fmt(s[k])}/kg</strong></div><div><small>vs semana anterior</small><strong>${arrow(w1)}</strong></div><div><small>en 8 semanas</small><strong>${arrow(w8)}</strong></div></div>
+   <div style="margin:14px 0">${spark(s,W,200,true)}</div>
+   <div class="scroll"><table><thead><tr><th>Semana</th><th>$ por kilo</th><th>Cambio</th></tr></thead><tbody>${s.map((v,j)=>`<tr><td>${TR.w[j]}</td><td>${fmt(v)}</td><td>${j?arrow(pct(v,s[j-1])):"–"}</td></tr>`).reverse().join("")}</tbody></table></div>
+   <p class="note">${trScope==="n"?"Promedio nacional":"Promedio de las ferias del Maule"}, ponderado por cabezas transadas. Fuente: Odepa.</p>`]},
+ reconocer:()=>["Cómo reconocerlo",`<p class="lead">Para saber la edad y el estado del animal.</p>${mrow("dientes","Edad por los dientes")}${mrow("gordo","¿Gordo o engorda?")}`],
+ dientes:()=>["Edad por los dientes",`
+   <p>Se miran los dientes de abajo, al frente (incisivos). El animal tiene 8. Los de leche son chicos y blancos; los permanentes, anchos y grandes. Salen de a dos, desde el centro hacia los lados.</p>
+   <div class="scroll"><table class="dt"><thead><tr><th>Dientes permanentes</th><th>Edad aproximada</th></tr></thead><tbody>
+   <tr><td>Solo dientes de leche</td><td>menos de 1 año y medio</td></tr><tr><td>2 dientes</td><td>1 año y medio a 2 años</td></tr><tr><td>4 dientes</td><td>2 a 2 años y medio</td></tr><tr><td>6 dientes</td><td>alrededor de 3 años</td></tr><tr><td>8 dientes (boca llena)</td><td>3 años y medio o más</td></tr><tr><td>Dientes gastados o parejos</td><td>animal viejo, 6 años o más</td></tr></tbody></table></div>
+   <p class="note">Varían según la raza y la alimentación. La tipificación del SAG usa estos mismos dientes; por ejemplo, vaquilla y novillito llegan hasta 2 dientes permanentes.</p>`],
+ gordo:()=>["¿Gordo o engorda?",`
+   <div class="tip"><strong>Gordo:</strong> terminado, listo para el matadero. Lomo redondo y lleno, costillas que no se notan, grasa en la base de la cola y en el pecho. Lo compran mataderos y carnicerías, y se paga más por kilo.</div>
+   <div class="tip" style="background:var(--gs)"><strong>Engorda:</strong> sano pero flaco o le falta desarrollo. Lo compra otro productor para seguir engordándolo. Se ven las costillas y las puntas de la cadera. Se paga menos por kilo (en vacas, mucho menos); en terneros y novillos jóvenes la diferencia es menor.</div>`],
+ vender:()=>["Para vender",`<p class="lead">Lo que conviene saber antes de llevar los animales.</p>${mrow("precios","Precios de feria","25 nov – 1 dic")}${mrow("comision","Comisión y flete")}${mrow("papeles","Papeles para trasladar")}${mrow("campo","Vender en el campo")}`],
+ precios:()=>["Precios de feria",`
+   <p>Precio por kilo vivo, sin IVA, semana del 25 de noviembre al 1 de diciembre de 2026. Corrige cualquier valor con el boletín nuevo; se guarda en este teléfono.</p>
+   <div class="row" style="margin-bottom:10px"><button class="chip" aria-pressed="${basis==="pg"}" data-basis="pg">Promedio general</button><button class="chip" aria-pressed="${basis==="p5"}" data-basis="p5">5 mejores precios</button></div>
+   <div class="scroll"><table id="ptab"></table></div>
+   <div class="row" style="margin:12px 0"><button class="btn sec" id="preset">Restaurar precios del boletín</button></div>
+   <p class="note">Fuente: Odepa, Boletín semanal de precios de la Asociación Gremial de Ferias Ganaderas. Agricultores Talca no tuvo remate esa semana. Precios nuevos cada miércoles en <a href="https://www.odepa.gob.cl/contenidos-rubro/boletines-del-rubro/boletin-semanal-de-precios-asoc-gremial-de-ferias-ganaderas">odepa.gob.cl</a>.</p>`],
+ comision:()=>["Comisión y flete",`<ul>
+   <li><strong>Comisión:</strong> Tattersall Curicó y Agricultores Linares cobran 3% más IVA, unos 3,6% del valor de venta (AproCarne). Agricultores también remata en Parral y San Javier, y lo más probable es que cobre lo mismo, pero no está confirmado feria por feria. La app usa 3,6% por defecto; si en tu feria cobran otra cosa, cámbiala en la calculadora.</li>
+   <li><strong>Flete:</strong> lo paga el vendedor hasta la feria. La app lo estima con la distancia desde donde sale el camión hasta la feria por un costo por km (por defecto $1.000; un camión grande puede cobrar $1.400 o más). Pide el precio real antes y corrígelo. En el lote se cuenta un solo viaje.</li>
+   <li><strong>Precio por kilo vivo:</strong> el animal se pesa en la romana de la feria. Los precios del boletín son sin IVA.</li></ul>`],
+ papeles:()=>["Papeles para trasladar",`
+   <p>Cada bovino debe llevar su crotal o DIIO y viajar con el Formulario de Movimiento Animal (FMA) del SAG, en papel o hecho por SIPECweb.</p>
+   <p class="note">Si tienes dudas, pregunta en la oficina del SAG más cercana o en la misma feria.</p>`],
+ campo:()=>["Vender en el campo",`
+   <p>El comprador asume el flete, el riesgo y su ganancia. Que pague entre 8 y 13% menos de lo que te quedaría en la feria es razonable. Si ofrece mucho menos, conviene llevar los animales a la feria.</p>
+   <div class="tip">Anota la oferta en "Te ofrecen" (por un animal o por todo el lote) y la app te dice si es baja.</div>`],
+ calc:()=>["Cómo calcula la app",`<ul>
+   <li><strong>Foto:</strong> el poste da la escala (1 m). Se miden el largo paleta–anca y la profundidad del pecho. El contorno se estima como pecho × ${factor.toFixed(2).replace(".",",")}. El poste debe estar a la misma distancia de la cámara que el animal, y la foto, de costado y derecha.</li>
+   <li><strong>Peso:</strong> contorno² × largo ÷ 10.838 (en cm y kg).</li>
+   <li><strong>Calibrar:</strong> mide un animal por foto, luego su contorno real con huincha, y toca "Calibrar la foto". Con unos 5 animales el margen baja de cerca de 12% a cerca de 6%.</li>
+   <li><strong>Transporte:</strong> distancia en línea recta desde tu ubicación o comuna hasta la feria, multiplicada por 1,3 para aproximar el camino, por el costo por km.</li>
+   <li><strong>Lote:</strong> se suman los pesos y valores de cada animal, cada uno con su categoría y su margen. El rango del lote es amplio a propósito: en la práctica los errores de distintos animales se compensan en parte.</li>
+   <li>Es una estimación para negociar, no reemplaza la romana.</li></ul>`]};
+const drawer=$("drawer"),scrim=$("scrim"),dbody=$("dbody");
+let stack=[];
+function render(){
+  const key=stack[stack.length-1],[name,arg]=key.split(":"),[title,html]=VIEWS[name](arg);
+  $("dtitle").textContent=title;$("back").hidden=stack.length<2;
+  dbody.innerHTML=html;dbody.scrollTop=0;dbody.classList.remove("anim");void dbody.offsetWidth;dbody.classList.add("anim");
+  dbody.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{stack.push(b.dataset.go);render()});
+  dbody.querySelectorAll("[data-usecat]").forEach(b=>b.onclick=()=>{$("cat").value=b.dataset.usecat;calc();closeD()});
+  dbody.querySelectorAll("[data-scope]").forEach(b=>b.onclick=()=>{trScope=b.dataset.scope;render()});
+  if(name==="precios"){table();dbody.querySelectorAll("[data-basis]").forEach(c=>c.onclick=()=>{basis=c.dataset.basis;dbody.querySelectorAll("[data-basis]").forEach(x=>x.setAttribute("aria-pressed",x===c));table();calc()});
+    $("preset").onclick=()=>{prices=JSON.parse(JSON.stringify(BASE));ls.set("pp_prices",prices);table();calc()}}
+}
+function openD(path){stack=path||["home"];render();
+  drawer.classList.add("on");scrim.classList.add("on");drawer.setAttribute("aria-hidden","false");$("menuBtn").setAttribute("aria-expanded","true");document.body.style.overflow="hidden";
+  setTimeout(()=>$("closeD").focus({preventScroll:true}),60)}
+function closeD(){if(!drawer.classList.contains("on"))return;drawer.classList.remove("on");scrim.classList.remove("on");drawer.setAttribute("aria-hidden","true");$("menuBtn").setAttribute("aria-expanded","false");document.body.style.overflow="";$("menuBtn").focus({preventScroll:true})}
+const goBack=()=>{if(stack.length>1){stack.pop();render()}else closeD()};
+$("menuBtn").onclick=()=>openD();$("closeD").onclick=closeD;scrim.onclick=closeD;$("back").onclick=goBack;
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("viewer").hidden)closeV();else if(drawer.classList.contains("on"))goBack()});
+$("seeCat").onclick=()=>openD(["home","tipos","tipo:"+$("cat").value]);
+
+function table(){
+  const t=$("ptab");if(!t)return;const P=prices[basis];
+  t.innerHTML=`<thead><tr><th>Categoría</th>${FERIAS.map(f=>`<th>${f.replace(/^(Tattersall|Agricultores) /,"")}</th>`).join("")}</tr></thead><tbody>`+
+  CATS.map(([k,n],i)=>`<tr><td>${n}</td>${FERIAS.map(f=>`<td><input type="text" inputmode="numeric" autocomplete="off" aria-label="${n}, ${f}" data-f="${f}" data-i="${i}" value="${dots(P[f][i])}"></td>`).join("")}</tr>`).join("")+`</tbody>`;
+  t.querySelectorAll("input").forEach(inp=>{money(inp);inp.onchange=()=>{const v=num(inp);if(v>0){prices[basis][inp.dataset.f][+inp.dataset.i]=v;ls.set("pp_prices",prices);calc()}}});
+}
+
+/* ---------- example picture: Hereford cow in a Maule paddock, 1 m = 300 px ---------- */
+const IMG={w:1200,h:760};
+function example(){
+  const c=document.createElement("canvas");c.width=IMG.w;c.height=IMG.h;const x=c.getContext("2d");
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const lg=(y0,y1,st)=>{const g=x.createLinearGradient(0,y0,0,y1);st.forEach(([o,col])=>g.addColorStop(o,col));return g};
+  x.fillStyle=lg(0,430,[[0,"#8fbde0"],[.7,"#cfe4ef"],[1,"#eef3ea"]]);x.fillRect(0,0,1200,440);
+  // Andes
+  x.fillStyle="#9cb1c4";x.beginPath();x.moveTo(0,400);[[80,350],[170,372],[260,318],[330,350],[420,300],[520,345],[600,326],[700,288],[790,338],[880,310],[980,350],[1060,322],[1140,356],[1200,340]].forEach(p=>x.lineTo(...p));x.lineTo(1200,430);x.lineTo(0,430);x.fill();
+  x.fillStyle="#f4f7fa";[[260,318,24],[420,300,30],[700,288,34],[880,310,24],[1060,322,20]].forEach(([px,py,w])=>{x.beginPath();x.moveTo(px,py);x.lineTo(px+w,py+w*.8);x.lineTo(px+w*.3,py+w*.6);x.lineTo(px-w*.2,py+w*.9);x.lineTo(px-w,py+w*.75);x.fill()});
+  x.fillStyle="#b7c8a4";x.fillRect(0,405,1200,30);
+  // poplars
+  for(let i=0;i<14;i++){const px=40+i*88+(rnd()*30),h=120+rnd()*60;x.fillStyle=i%2?"#3f6b3a":"#4b7a42";x.beginPath();x.ellipse(px,432-h/2,13+rnd()*5,h/2,0,0,7);x.fill();x.fillStyle="rgba(255,255,255,.12)";x.beginPath();x.ellipse(px-4,432-h/2,5,h/2-8,0,0,7);x.fill()}
+  // pasture
+  x.fillStyle=lg(425,760,[[0,"#a9c178"],[.35,"#8fb05c"],[1,"#5f8a3d"]]);x.fillRect(0,425,1200,335);
+  for(let i=0;i<900;i++){const gx=rnd()*1200,gy=430+rnd()*330,h=3+(gy-430)/22;x.strokeStyle=rnd()<.5?"rgba(70,105,40,.5)":"rgba(185,210,130,.45)";x.lineWidth=1+(gy-430)/200;x.beginPath();x.moveTo(gx,gy);x.lineTo(gx+(rnd()-.5)*4,gy-h);x.stroke()}
+  // fence behind
+  x.strokeStyle="rgba(90,70,50,.55)";x.lineWidth=2;[468,492].forEach(y=>{x.beginPath();x.moveTo(0,y);x.lineTo(1200,y-6);x.stroke()});
+  x.fillStyle="#7a6247";for(let i=0;i<9;i++){x.fillRect(30+i*150,452-i*.6,7,62)}
+  // cow shadow
+  const sh=x.createRadialGradient(580,642,10,580,642,330);sh.addColorStop(0,"rgba(30,40,20,.42)");sh.addColorStop(1,"rgba(30,40,20,0)");x.fillStyle=sh;x.beginPath();x.ellipse(580,642,330,26,0,0,7);x.fill();
+  // legs
+  const leg=(pts,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)x.lineTo(...pts[i]);x.closePath();x.fill()};
+  const hoof=(x0,x1,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(x0,612);x.lineTo(x1,612);x.lineTo(x1+4,640);x.lineTo(x0-3,640);x.fill()};
+  leg([[352,450],[392,450],[388,540],[386,562],[384,614],[362,614],[360,560],[356,520]],"#5a2410");hoof(360,386,"#231a14");
+  leg([[712,440],[760,440],[770,540],[762,560],[760,614],[738,614],[738,558],[722,500]],"#5a2410");hoof(736,762,"#231a14");
+  const legG=lg(440,640,[[0,"#8a3816"],[.6,"#76301a"],[1,"#5b2513"]]);
+  leg([[378,446],[428,446],[422,540],[420,562],[418,614],[392,614],[392,562],[388,540],[383,505]],legG);hoof(390,420,"#2b2019");
+  leg([[738,430],[806,430],[800,500],[808,540],[794,562],[792,614],[768,614],[770,562],[770,545],[750,500]],legG);hoof(766,796,"#2b2019");
+  // tail
+  x.strokeStyle="#6e2c12";x.lineWidth=9;x.lineCap="round";x.beginPath();x.moveTo(790,282);x.bezierCurveTo(818,300,826,380,820,520);x.stroke();
+  x.fillStyle="#efe9df";x.beginPath();x.ellipse(820,548,11,30,.05,0,7);x.fill();
+  // body
+  const body=new Path2D("M440 268 C 520 258, 640 266, 700 262 C 740 258, 770 256, 790 276 C 806 290, 814 312, 810 345 C 806 380, 806 420, 790 458 C 778 476, 760 478, 740 484 C 700 498, 600 502, 520 496 C 480 492, 452 488, 430 484 C 400 480, 370 478, 345 466 C 330 452, 326 428, 316 410 C 302 396, 290 388, 278 380 L 262 300 C 300 286, 360 270, 440 268 Z");
+  x.save();x.fillStyle=lg(255,505,[[0,"#a8481d"],[.45,"#8e3a17"],[1,"#5f2410"]]);x.fill(body);x.clip(body);
+  let rg=x.createRadialGradient(560,330,20,560,330,260);rg.addColorStop(0,"rgba(255,190,140,.30)");rg.addColorStop(1,"rgba(255,190,140,0)");x.fillStyle=rg;x.fillRect(250,250,600,260);
+  rg=x.createRadialGradient(760,330,10,760,330,90);rg.addColorStop(0,"rgba(255,190,140,.22)");rg.addColorStop(1,"rgba(255,190,140,0)");x.fillStyle=rg;x.fillRect(650,240,180,200);
+  const soft=(cx,cy,r,col)=>{const q=x.createRadialGradient(cx,cy,0,cx,cy,r);q.addColorStop(0,col);q.addColorStop(1,col.replace(/[\d.]+\)$/,"0)"));x.fillStyle=q;x.fillRect(cx-r,cy-r,2*r,2*r)};
+  soft(395,335,95,"rgba(255,200,150,.22)");soft(500,380,70,"rgba(60,20,8,.22)");soft(650,440,130,"rgba(50,15,5,.28)");soft(735,335,85,"rgba(255,200,150,.2)");soft(560,268,140,"rgba(255,215,170,.14)");
+  for(let i=0;i<700;i++){const hx=280+rnd()*540,hy=262+rnd()*240;x.strokeStyle=rnd()<.5?"rgba(50,15,5,.08)":"rgba(255,200,160,.07)";x.lineWidth=1.2;x.beginPath();x.moveTo(hx,hy);x.lineTo(hx+5+rnd()*4,hy+3+rnd()*3);x.stroke()}
+  // white brisket and underline (Hereford)
+  x.fillStyle=lg(400,500,[[0,"#f3eee6"],[1,"#d9d1c4"]]);x.beginPath();x.moveTo(300,380);x.quadraticCurveTo(330,420,365,440);x.quadraticCurveTo(400,462,440,470);x.quadraticCurveTo(470,478,520,486);x.lineTo(540,520);x.lineTo(300,520);x.fill();
+  x.beginPath();x.moveTo(250,290);x.quadraticCurveTo(300,282,350,272);x.lineTo(345,262);x.lineTo(250,262);x.fill();
+  x.restore();
+  // head: white face, red ear
+  x.save();x.translate(282,300);x.scale(1.22,1.22);x.translate(-282,-300);
+  x.fillStyle="#7a3015";x.beginPath();x.ellipse(292,300,28,12,-.5,0,7);x.fill();x.fillStyle="#efe8dc";x.beginPath();x.ellipse(300,295,14,6,-.5,0,7);x.fill();
+  const head=new Path2D("M268 282 C 248 284, 228 300, 216 330 C 206 356, 194 378, 186 394 C 180 408, 190 420, 206 420 C 222 420, 238 412, 256 398 C 274 384, 286 360, 290 334 C 294 308, 286 288, 268 282 Z");
+  x.save();x.fillStyle=lg(280,420,[[0,"#f7f2ea"],[1,"#d8cfc2"]]);x.fill(head);x.clip(head);
+  x.fillStyle="rgba(140,60,25,.85)";x.beginPath();x.ellipse(286,352,18,34,.2,0,7);x.fill();
+  x.fillStyle="rgba(110,90,70,.25)";x.beginPath();x.ellipse(250,360,30,40,.3,0,7);x.fill();
+  x.fillStyle="#c9a49a";x.beginPath();x.ellipse(196,404,16,14,.3,0,7);x.fill();
+  x.restore();
+  x.fillStyle="#1d1410";x.beginPath();x.ellipse(244,330,6,4.5,-.3,0,7);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(242,328,1.5,0,7);x.fill();
+  x.fillStyle="#5b3a33";x.beginPath();x.ellipse(190,400,4,6,.4,0,7);x.fill();
+  x.strokeStyle="rgba(80,60,45,.4)";x.lineWidth=2;x.beginPath();x.moveTo(204,418);x.quadraticCurveTo(222,416,236,408);x.stroke();x.restore();
+  // post with 1 m mark
+  x.fillStyle=lg(0,1,[[0,"#000"],[1,"#000"]]);
+  const pg=x.createLinearGradient(1008,0,1034,0);pg.addColorStop(0,"#8a6a45");pg.addColorStop(.5,"#a8875c");pg.addColorStop(1,"#6b5034");
+  x.fillStyle=pg;x.fillRect(1009,236,24,406);x.fillStyle="#5c4430";x.beginPath();x.ellipse(1021,236,12,4,0,0,7);x.fill();
+  x.fillStyle="rgba(40,30,20,.35)";x.beginPath();x.ellipse(1028,641,26,6,0,0,7);x.fill();
+  x.fillStyle="#e0442b";x.fillRect(1004,334,34,12);
+  x.font="600 22px Archivo,sans-serif";x.fillStyle="#fff";x.strokeStyle="rgba(0,0,0,.55)";x.lineWidth=4;x.strokeText("1 m",1044,348);x.fillText("1 m",1044,348);
+  return c;
+}
+const DEF={r1:[1021,340],r0:[1021,640],a:[322,330],b:[808,345],c:[440,268],d:[440,486]};
+let src=example(),pts=JSON.parse(JSON.stringify(DEF)),isEx=true;
+const COL={r1:"#e0442b",r0:"#e0442b",a:"#2b8fe0",b:"#2b8fe0",c:"#2fa84f",d:"#2fa84f"};
+const cv=$("cv"),ctx=cv.getContext("2d");
+function draw(){
+  const W=$("cvw").clientWidth||600,s=W/src.width,H=Math.round(src.height*s),dpr=window.devicePixelRatio||1;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(src,0,0,W,H);
+  const P=k=>[pts[k][0]*s,pts[k][1]*s];
+  const line=(a,b,c)=>{ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(...P(a));ctx.lineTo(...P(b));ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=3;ctx.setLineDash([8,5]);ctx.beginPath();ctx.moveTo(...P(a));ctx.lineTo(...P(b));ctx.stroke();ctx.setLineDash([])};
+  line("r1","r0","#e0442b");line("a","b","#2b8fe0");line("c","d","#2fa84f");
+  for(const k in pts){const [x,y]=P(k);ctx.fillStyle="rgba(255,255,255,.95)";ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.fill();ctx.fillStyle=COL[k];ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill()}
+  calc();
+}
+let drag=null;
+function pos(e){const r=cv.getBoundingClientRect(),s=r.width/src.width;return[(e.clientX-r.left)/s,(e.clientY-r.top)/s,s]}
+cv.addEventListener("pointerdown",e=>{const[x,y,s]=pos(e);let best=null,bd=34/s;for(const k in pts){const d=Math.hypot(pts[k][0]-x,pts[k][1]-y);if(d<bd){bd=d;best=k}}if(best){drag=best;cv.setPointerCapture(e.pointerId);e.preventDefault()}});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const[x,y]=pos(e);pts[drag]=[Math.max(0,Math.min(src.width,x)),Math.max(0,Math.min(src.height,y))];mode="foto";draw()});
+cv.addEventListener("pointerup",()=>drag=null);cv.addEventListener("pointercancel",()=>drag=null);
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{src=img;const sx=img.width/IMG.w,sy=img.height/IMG.h;pts={};for(const k in DEF)pts[k]=[DEF[k][0]*sx,DEF[k][1]*sy];isEx=false;mode="foto";$("srcnote").textContent="Tu foto. Arrastra cada punto: rojos al poste, azules al largo, verdes a la profundidad del pecho.";draw()};img.src=URL.createObjectURL(f)};
+$("reset").onclick=()=>{src=example();pts=JSON.parse(JSON.stringify(DEF));isEx=true;mode="foto";$("srcnote").textContent="Ilustración de ejemplo. Saca tu foto y arrastra cada punto a su lugar.";draw()};
+const ro=new ResizeObserver(()=>{if(!$("p-foto").classList.contains("hidden"))draw()});ro.observe($("cvw"));
+
+/* tabs, chips */
+function showTab(t){document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-selected",x.dataset.t===t));["foto","huincha"].forEach(n=>$("p-"+n).classList.toggle("hidden",n!==t));if(t==="foto")draw()}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+const press=(sel,el)=>document.querySelectorAll(sel).forEach(x=>x.setAttribute("aria-pressed",x===el));
+document.querySelectorAll("#mchips .chip").forEach(c=>c.onclick=()=>{margin=+c.dataset.m;press("#mchips .chip",c);calc()});
+
+/* huincha */
+$("useH").onclick=()=>{if(+$("hG").value>0&&+$("hL").value>0){mode="huincha";margin=5;press("#mchips .chip",document.querySelector('[data-m="5"]'));calc()}else{$("calnote").textContent="Ingresa el contorno y el largo en centímetros."}};
+$("calib").onclick=()=>{const g=+$("hG").value;if(g>0&&lastDepth){factor=g/(lastDepth*100);ls.set("pp_factor",factor);$("calnote").textContent=`Listo: factor ajustado a ${factor.toFixed(2).replace(".",",")} con un pecho de ${(lastDepth*100).toFixed(0)} cm.`;calc()}else{$("calnote").textContent="Primero mide el animal en Foto y luego anota aquí su contorno real."}};
+
+/* thumbnail of the animal, cropped around the measuring points */
+function crop(){
+  const xs=["a","b","c","d"].map(k=>pts[k][0]),ys=["a","b","c","d","r0"].map(k=>pts[k][1]);
+  let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const w=(x1-x0)||src.width/2;x0-=w*.28;x1+=w*.12;let cw=x1-x0,ch=cw*.75;const cy=(y0+y1)/2;y0=cy-ch/2;
+  x0=Math.max(0,Math.min(src.width-1,x0));y0=Math.max(0,Math.min(src.height-1,y0));cw=Math.min(cw,src.width-x0);ch=Math.min(ch,src.height-y0);
+  return[x0,y0,cw,ch]}
+function thumb(W,H){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");const [sx,sy,sw,sh]=crop();
+  x.fillStyle="#dfe8df";x.fillRect(0,0,W,H);const k=Math.max(W/sw,H/sh),dw=sw*k,dh=sh*k;x.drawImage(src,sx,sy,sw,sh,(W-dw)/2,(H-dh)/2,dw,dh);return c}
+function preview(){const p=$("prev"),x=p.getContext("2d");x.clearRect(0,0,128,96);if(mode==="huincha"&&isEx){x.fillStyle="#dfe8df";x.fillRect(0,0,128,96);return}x.drawImage(thumb(128,96),0,0)}
+
+/* money */
+/* transporte */
+const FCOORD={"Tattersall Curicó":[-34.985,-71.250],"Agricultores Linares":[-35.850,-71.592],"Agricultores Parral":[-36.148,-71.822],"Agricultores San Javier":[-35.598,-71.733]};
+const COMUNAS=[["Curicó",-34.985,-71.239],["Teno",-34.870,-71.162],["Romeral",-34.963,-71.123],["Rauco",-34.925,-71.311],["Molina",-35.114,-71.282],["Sagrada Familia",-35.000,-71.383],["Hualañé",-34.976,-71.805],["Licantén",-34.984,-72.003],["Vichuquén",-34.860,-72.007],["Talca",-35.427,-71.655],["Pelarco",-35.374,-71.448],["San Clemente",-35.536,-71.487],["Constitución",-35.333,-72.412],["San Javier",-35.595,-71.729],["Linares",-35.846,-71.597],["Longaví",-36.005,-71.683],["Parral",-36.143,-71.826],["Cauquenes",-35.967,-72.322]];
+let origin=ls.get("pp_orig",null);
+$("orig").innerHTML=`<option value="">Elige tu comuna</option><option value="gps">Mi ubicación (GPS)</option>`+COMUNAS.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("");
+if(origin){$("orig").value=origin.gps?"gps":String(origin.i)}
+$("rate").value=dots(ls.get("pp_rate",1000));$("ida").checked=!!ls.get("pp_ida",false);money($("rate"));
+const hav=(a,b)=>{const R=6371,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function trip(){
+  if(!origin){$("tnote").textContent="Elige desde dónde sale el camión para estimar el flete.";return}
+  const o=[origin.lat,origin.lon];let f=$("feria").value,auto="";
+  if(f==="avg"){f=Object.keys(FCOORD).sort((a,b)=>hav(o,FCOORD[a])-hav(o,FCOORD[b]))[0];auto=" (la más cercana)"}
+  const km=Math.round(hav(o,FCOORD[f])*1.3),tk=$("ida").checked?km*2:km,cost=tk*num($("rate"));
+  $("flete").value=dots(Math.round(cost))||"0";
+  $("tnote").textContent=`${origin.label} → ${f}${auto}: unos ${km.toLocaleString("es-CL")} km por camino${$("ida").checked?`, ${tk.toLocaleString("es-CL")} km ida y vuelta`:""}. Flete estimado ${fmt(cost)}. Puedes corregirlo arriba.`;
+}
+$("orig").onchange=()=>{const v=$("orig").value;if(v==="gps"){getGPS();return}if(v===""){origin=null;ls.set("pp_orig",null);trip();return}const c=COMUNAS[+v];origin={i:+v,label:c[0],lat:c[1],lon:c[2]};ls.set("pp_orig",origin);trip();calc()};
+function getGPS(){
+  $("tnote").textContent="Buscando tu ubicación…";
+  const fail=()=>{$("tnote").textContent="No se pudo obtener la ubicación. En la página web el navegador suele bloquearla; en la app del teléfono funcionará al darle permiso. Mientras, elige tu comuna.";if(origin&&!origin.gps)$("orig").value=String(origin.i);else $("orig").value=""};
+  try{if(!navigator.geolocation)return fail();navigator.geolocation.getCurrentPosition(p=>{origin={gps:1,label:"Tu ubicación",lat:p.coords.latitude,lon:p.coords.longitude};ls.set("pp_orig",origin);$("orig").value="gps";trip();calc()},fail,{enableHighAccuracy:false,timeout:12000,maximumAge:600000})}catch(e){fail()}
+}
+$("gps").onclick=getGPS;
+$("rate").addEventListener("input",()=>{ls.set("pp_rate",num($("rate")));trip();calc()});
+$("ida").onchange=()=>{ls.set("pp_ida",$("ida").checked);trip();calc()};
+$("feria").addEventListener("input",()=>{if(origin){trip()}});
+
+const cost=()=>({ds:Math.max(0,+$("disc").value||0)/100,fl:num($("flete"))});
+function judge(el,o,cl,nh,W,many){
+  if(!(o>0)){el.hidden=true;return}
+  el.hidden=false;el.className="verdict";const pk=W>0?` Equivale a ${fmt(o/W)} por kilo.`:"";
+  if(o<cl){el.classList.add("low");el.textContent=`Oferta baja: ${fmt(cl-o)} menos que una oferta razonable (${Math.round((1-o/cl)*100)}% bajo).${pk} Te conviene ${many?"llevarlos":"llevarlo"} a la feria.`}
+  else if(o>nh){el.classList.add("ok");el.textContent=`Muy buena oferta: más de lo que te quedaría en la feria.${pk}`}
+  else{el.classList.add("ok");el.textContent=`Oferta razonable.${pk}`}
+}
+function calc(){
+  const d=(a,b)=>Math.hypot(pts[a][0]-pts[b][0],pts[a][1]-pts[b][1]);
+  const ppm=d("r1","r0"),L=d("a","b")/ppm,D=d("c","d")/ppm;lastDepth=D;
+  const G=D*factor;
+  $("mL").textContent=(L*100).toFixed(0)+" cm";$("mD").textContent=(D*100).toFixed(0)+" cm";$("mG").textContent=(G*100).toFixed(0)+" cm";
+  const w=[];if(L<0.8||L>2.2)w.push("el largo parece fuera de rango");if(D<0.35||D>0.95)w.push("la profundidad del pecho parece fuera de rango");if(ppm<20)w.push("la marca de 1 m es muy pequeña en la foto");
+  $("warn").hidden=!w.length;$("warn").textContent=w.length?"Revisa los puntos: "+w.join(", ")+".":"";
+  let W;
+  if(mode==="huincha"){const g=+$("hG").value,l=+$("hL").value;W=g*g*l/10838;$("wsrc").textContent="Peso estimado con huincha"}
+  else{W=(G*100)**2*(L*100)/10838;$("wsrc").textContent=isEx?"Peso estimado (ilustración de ejemplo)":"Peso estimado por foto"}
+  curW=W;
+  const m=margin/100,lo=W*(1-m),hi=W*(1+m);
+  $("wBig").textContent=kg(W);$("wRng").innerHTML=`entre <span>${kg(lo)}</span> y <span>${kg(hi)}</span>`;
+  const ci=+$("cat").value,p=priceFor(ci);
+  $("pBig").textContent=fmt(W*p);$("pRng").innerHTML=`entre <span>${fmt(lo*p)}</span> y <span>${fmt(hi*p)}</span>`;
+  $("pkg").textContent=`${fmt(p)} por kilo, ${CATS[ci][1].toLowerCase()}, ${feriaName()}, ${basis==="pg"?"promedio general":"5 mejores precios"}.`;
+  const {ds,fl}=cost();
+  const nl=lo*p*(1-ds)-fl,nh=hi*p*(1-ds)-fl,cl=nl*0.87,ch=nh*0.92;
+  $("campo").innerHTML=`Te queda vendiendo en feria: <span>${fmt(nl)}</span> a <span>${fmt(nh)}</span>`;
+  $("campo2").textContent=`Oferta razonable en el campo: ${fmt(cl)} a ${fmt(ch)} (el comprador se queda con 8 a 13% por flete, riesgo y ganancia).`;
+  judge($("verdict"),num($("offer")),cl,nh,W,false);
+  ls.set("pp_cat",$("cat").value);ls.set("pp_feria",$("feria").value);ls.set("pp_disc3",$("disc").value);ls.set("pp_flete",num($("flete")));
+  preview();renderLote();
+}
+
+/* ---------- lote ---------- */
+function renderLote(){
+  const n=lote.length;$("lchip").textContent="Lote · "+n;
+  $("lcount").textContent=n?`${n} ${n===1?"animal":"animales"} · ${feriaName()}`:"Suma varios animales para vender juntos.";
+  if(!n){$("lsum").hidden=true;$("llist").innerHTML=`<p class="empty">Aún no hay animales. Mide uno, elige su categoría y toca "Agregar al lote con su foto".</p>`;$("ltot").innerHTML="";$("loff").hidden=true;return}
+  let W=0,Wlo=0,Whi=0,V=0,Vlo=0,Vhi=0;
+  $("llist").innerHTML=lote.map((a,k)=>{
+    const p=priceFor(a.c),m=a.m/100;W+=a.w;Wlo+=a.w*(1-m);Whi+=a.w*(1+m);V+=a.w*p;Vlo+=a.w*(1-m)*p;Vhi+=a.w*(1+m)*p;
+    const ini=esc(String(a.n).trim().slice(0,2).toUpperCase());
+    return `<div class="li"><button class="th" data-v="${k}" aria-label="Ver foto de ${esc(a.n)}">${a.img?`<img src="${esc(a.img)}" alt="">`:ini}</button><div><strong>${esc(a.n)}</strong><small>${CATS[a.c][1]} · ${kg(a.w)} ±${a.m}%</small></div><div class="v">${fmt(a.w*p)}<small>${fmt(p)}/kg</small></div><button class="del" data-k="${k}" aria-label="Quitar ${esc(a.n)} del lote">×</button></div>`}).join("");
+  $("llist").querySelectorAll(".del").forEach(b=>b.onclick=()=>{lote.splice(+b.dataset.k,1);ls.set("pp_lote",lote);renderLote()});
+  $("llist").querySelectorAll(".th").forEach(b=>b.onclick=()=>openV(+b.dataset.v));
+  const {ds,fl}=cost(),nl=Vlo*(1-ds)-fl,nh=Vhi*(1-ds)-fl,cl=nl*0.87,ch=nh*0.92;
+  $("lsum").hidden=false;$("lBig").textContent=fmt(V);
+  $("lRng").innerHTML=`entre <span>${fmt(Vlo)}</span> y <span>${fmt(Vhi)}</span>`;
+  $("ltot").innerHTML=`<div class="tot">
+    <div><small>Peso total</small><strong>${kg(W)}</strong></div>
+    <div><small>Rango de peso</small><strong>${kg(Wlo)} – ${kg(Whi)}</strong></div>
+    <div class="w"><small>Te queda vendiendo en feria (comisión ${(ds*100).toLocaleString("es-CL")}%, flete del camión ${fmt(fl)})</small><strong>${fmt(nl)} a ${fmt(nh)}</strong></div>
+    <div class="w"><small>Oferta razonable por el lote en el campo</small><strong>${fmt(cl)} a ${fmt(ch)}</strong></div></div>`;
+  $("loff").hidden=false;
+  judge($("lverdict"),num($("loffer")),cl,nh,W,true);
+}
+$("add").onclick=()=>{
+  if(!(curW>0)||!isFinite(curW)){$("addmsg").textContent="Primero mide el animal.";return}
+  const name=$("aname").value.trim().slice(0,40)||`Animal ${lote.length+1}`;
+  let img="";if(!(mode==="huincha"&&isEx)){try{img=thumb(320,240).toDataURL("image/jpeg",.72)}catch(e){img=""}}
+  lote.push({n:name,w:Math.round(curW),m:margin,c:+$("cat").value,s:mode,img});
+  let note="";if(!ls.set("pp_lote",lote)){lote[lote.length-1].img="";ls.set("pp_lote",lote);note=" No quedó espacio para guardar la foto en el teléfono."}
+  $("aname").value="";$("offer").value="";$("verdict").hidden=true;
+  $("addmsg").textContent=`Agregado: ${name}. El lote tiene ${lote.length} ${lote.length===1?"animal":"animales"}.`+note+(mode==="foto"&&isEx?" Ojo: era el peso de la ilustración de ejemplo; puedes quitarlo con la ×.":"");
+  renderLote();
+};
+let clearT=null;
+$("clear").onclick=()=>{const b=$("clear");
+  if(!clearT){b.textContent="Toca otra vez para vaciar";clearT=setTimeout(()=>{b.textContent="Vaciar lote";clearT=null},3500);return}
+  clearTimeout(clearT);clearT=null;b.textContent="Vaciar lote";lote=[];ls.set("pp_lote",lote);$("loffer").value="";$("addmsg").textContent="";renderLote()};
+$("loffer").addEventListener("input",renderLote);
+$("lchip").onclick=()=>$("lote").scrollIntoView({behavior:"smooth",block:"start"});
+function openV(k){const a=lote[k];if(!a)return;const v=$("viewer");
+  if(a.img){$("vimg").src=a.img;$("vimg").hidden=false}else $("vimg").hidden=true;
+  $("vcap").textContent=`${a.n} · ${CATS[a.c][1]} · ${kg(a.w)} · ${fmt(a.w*priceFor(a.c))}`;v.hidden=false;$("vclose").focus()}
+function closeV(){$("viewer").hidden=true}
+$("vclose").onclick=closeV;
+/* botón Atrás del teléfono (APK): devuelve true si cerró algo */
+window.ppBack=()=>{if(!$("viewer").hidden){closeV();return true}if(drawer.classList.contains("on")){goBack();return true}return false};$("viewer").onclick=e=>{if(e.target.id==="viewer")closeV()};
+
+["cat","feria","disc","flete","offer"].forEach(id=>$(id).addEventListener("input",calc));
+["hG","hL"].forEach(id=>$(id).addEventListener("input",()=>{if(mode==="huincha")calc()}));
+if(origin)trip();draw();
+}
+</script>
+</body></html>
